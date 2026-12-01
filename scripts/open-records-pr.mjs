@@ -9,6 +9,7 @@ import { RegistryError, codes } from '../lib/errors.mjs';
 const options = {
   base: { type: 'string', default: 'main' },
   summary: { type: 'string' },
+  'auto-merge-v2': { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
 };
 
@@ -57,12 +58,15 @@ async function main() {
     }
   }
 
+  const automatic = values['auto-merge-v2'] && changed.every((line) => /^\?\? (?:sources\/github\.repo-[1-9][0-9]*\.json|releases\/github\.repo-[1-9][0-9]*\/[0-9A-Za-z.-]+\.json)$/u.test(line))
+    && changed.some((line) => line.startsWith('?? releases/'));
   const branch = `bot/records-${Date.now()}`;
   git(['config', 'user.name', 'bepack-registry-bot[bot]']);
   git(['config', 'user.email', 'bepack-registry-bot[bot]@users.noreply.github.com']);
   git(['checkout', '-b', branch]);
   git(['add', '--', 'sources', 'releases', 'withdrawals']);
   git(['commit', '-m', 'chore: sync verified pack records']);
+  const headSha = git(['rev-parse', 'HEAD']).trim();
   const auth = Buffer.from(`x-access-token:${token}`, 'utf8').toString('base64');
   git([
     '-c', `http.extraheader=AUTHORIZATION: basic ${auth}`,
@@ -81,7 +85,12 @@ async function main() {
     base,
     body,
   });
-  process.stdout.write(`${JSON.stringify({ ok: true, changed: true, branch, pull_request: pull.number, url: pull.html_url })}\\n`);
+  if (automatic) {
+    if (pull.head?.sha !== headSha || !pull.node_id) throw new Error('Bot PR head changed before enabling auto-merge');
+    await github.verifyRegistryMergeRules(repository, base);
+    await github.enablePullRequestAutoMerge(pull.node_id, headSha);
+  }
+  process.stdout.write(`${JSON.stringify({ ok: true, changed: true, branch, pull_request: pull.number, url: pull.html_url, auto_merge_enabled: automatic })}\\n`);
 }
 
 main().catch((error) => {

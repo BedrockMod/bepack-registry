@@ -6,8 +6,9 @@ import { GitHubAppRouter } from '../lib/github-router.mjs';
 import { HttpsDownloader } from '../lib/download.mjs';
 import { VirusTotalClient } from '../lib/virustotal.mjs';
 import { RegistryError, codes } from '../lib/errors.mjs';
-import { loadSources } from '../lib/source.mjs';
+import { loadSources, verifySourceProof } from '../lib/source.mjs';
 import { verifyRelease } from '../lib/release-verify.mjs';
+import { verifyReleaseV2 } from '../lib/release-v2.mjs';
 import { canonicalJSON } from '../lib/strict-json.mjs';
 
 const options = {
@@ -65,12 +66,24 @@ async function main() {
     github = new GitHubClient({ token, downloader });
   }
   const vt = new VirusTotalClient({ downloader, apiKey: vtKey });
-  const record = await verifyRelease({
+  let releaseId = values['release-id'] ?? null;
+  let verify = verifyRelease;
+  if (source.schema_version === 2) {
+    verify = verifyReleaseV2;
+    await verifySourceProof(github, source);
+    if (releaseId === null) {
+      const releases = await github.listReleases(source.repository.full_name);
+      const matches = releases.filter((release) => release.tag_name === values.tag && release.draft === false);
+      if (matches.length !== 1) throw new RegistryError(codes.RELEASE, 'Expected one public Release for the V2 tag');
+      releaseId = String(matches[0].id);
+    }
+  }
+  const record = await verify({
     github,
     downloader,
     source,
     tag: values.tag ?? null,
-    releaseId: values['release-id'] ?? null,
+    releaseId,
     vt,
     now: new Date(),
     keepWork: values['keep-work'],

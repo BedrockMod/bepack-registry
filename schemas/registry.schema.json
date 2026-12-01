@@ -31,7 +31,7 @@
             }
           },
           "license": { "type": "string", "minLength": 1, "maxLength": 256 },
-          "mode": { "enum": ["full", "modded", "client", "mods-only"] },
+          "mode": { "enum": ["full", "modded", "client", "mods-only", "standard"] },
           "latest": {
             "oneOf": [
               { "type": "null" },

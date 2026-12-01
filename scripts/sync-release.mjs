@@ -11,6 +11,7 @@ import { syncReleaseSet } from '../lib/sync.mjs';
 const options = {
   'repository-id': { type: 'string' },
   tag: { type: 'string' },
+  'release-id': { type: 'string' },
   all: { type: 'boolean', default: false },
   'dry-run': { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
@@ -29,7 +30,7 @@ async function main() {
     return;
   }
   if (!values.all && !values['repository-id']) throw new RegistryError(codes.ARGUMENT, '--repository-id or --all is required');
-  if (values.tag && !values['repository-id']) throw new RegistryError(codes.ARGUMENT, '--tag requires --repository-id');
+  if ((values.tag || values['release-id']) && !values['repository-id']) throw new RegistryError(codes.ARGUMENT, '--tag requires --repository-id');
   const token = process.env.GITHUB_TOKEN;
   const vtKey = process.env.VT_API_KEY;
   const syncAppId = process.env.SYNC_APP_ID;
@@ -59,6 +60,7 @@ async function main() {
     root: process.cwd(),
     repositoryId: values['repository-id'] ?? null,
     tag: values.tag ?? null,
+    releaseId: values['release-id'] ?? null,
     now: new Date(),
     dryRun: values['dry-run'],
     logger: (line) => process.stderr.write(`${line}\n`),

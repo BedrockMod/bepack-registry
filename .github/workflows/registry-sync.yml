@@ -61,12 +61,16 @@ jobs:
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
           REPOSITORY_ID: ${{ github.event.client_payload.repository_id || github.event.inputs.repository_id }}
           TAG: ${{ github.event.client_payload.tag || github.event.inputs.tag }}
+          RELEASE_ID: ${{ github.event.client_payload.release_id }}
         run: |
           set -euo pipefail
           if [ -n "${REPOSITORY_ID}" ]; then
             args=(--repository-id "${REPOSITORY_ID}")
             if [ -n "${TAG}" ]; then
               args+=(--tag "${TAG}")
+            fi
+            if [ -n "${RELEASE_ID}" ]; then
+              args+=(--release-id "${RELEASE_ID}")
             fi
             node scripts/sync-release.mjs "${args[@]}" | tee sync-summary.json
           else
@@ -78,4 +82,4 @@ jobs:
           GITHUB_TOKEN: ${{ steps.bot.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
-        run: node scripts/open-records-pr.mjs --base main --summary sync-summary.json
+        run: node scripts/open-records-pr.mjs --base main --summary sync-summary.json --auto-merge-v2

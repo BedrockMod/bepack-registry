@@ -8,9 +8,21 @@ BePack 来源登记、Release 独立复验与版本索引仓库。本仓库只�
 
 尚未部署 GitHub App、Actions Secrets、Webhook 主机、VirusTotal 生产凭证或 catalog Pages/镜像；`catalog` 分支、自动合并和生产端到端收录尚未实际运行。因此不要对外宣称索引服务已经上线。
 
+## Windows V2 自动收录
+
+作者仓库须公开、安装只读 Notifier 并开启 GitHub 不可变 Release。Windows 标准包使用 `v<version>-windows`，只上传一个 `.bepack`。Release 正文附加一个机器块。同一 SHA-256 对应一项，覆盖整包、所有固定摘要的外链 ZIP、包内原生模组的普通文件和其他识别为可执行文件的条目。
+
+```text
+<!-- bepack-scan-v2 {"schema_version":2,"entries":[{"sha256":"<lowercase SHA-256>","analysis_id":"<VirusTotal Analysis ID>"}]} -->
+```
+
+目录键为 `github.repo-<repository_id>`，清单 ID 保留在发布记录中。可信同步根据数字 ID 查询 GitHub、Notifier 安装和公开 Release。来源和首个独立复验通过的版本在同一个 PR 中登记。因首发 webhook 遗漏或工作流失败，可用 `registry-sync` 提供数字仓库 ID 与完整 Tag 重试。定时扫描覆盖已登记来源。
+
+生产仓库需开启 squash 和 GitHub auto-merge。默认分支需通过启用的 GitHub ruleset 将 `registry-check` 的 `check` 和 `registry-verify` 的 `verify-records` 两项 Actions job 设为严格必需检查。同步通过 GitHub 分支规则 API 复核该设置。Registry Writer App 的安装身份须有启用 auto-merge 的权限，且不得绕过分支保护。同步仅自动合并新增的 V2 来源与版本记录。
+
 ## 数据与代码
 
-- `sources/`：人工审核的包来源，一包一个文件。
+- `sources/`：来源记录，一包一个文件。V1 来源经人工审核，V2 来源按仓库数字 ID 自动登记。
 - `releases/`：可信验证器生成的不可变版本记录，不接受作者自报扫描通过。
 - `withdrawals/`：追加的撤回、隔离或恢复状态，不覆盖原始摘要。
 - `schemas/`：source、release-record、withdrawal、registry、pack-history 的 JSON Schema。
