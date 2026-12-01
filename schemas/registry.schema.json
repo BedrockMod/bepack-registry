@@ -77,6 +77,21 @@
               }
             ]
           },
+          "icon": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "size", "sha256"],
+                "properties": {
+                  "path": { "type": "string", "pattern": "^icons/[0-9a-f]{64}\\.png$" },
+                  "size": { "type": "integer", "minimum": 1, "maximum": 4194304 },
+                  "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                }
+              }
+            ]
+          },
           "detail": {
             "type": "object",
             "additionalProperties": false,
