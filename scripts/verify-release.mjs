@@ -24,7 +24,7 @@ const options = {
 function usage() {
   return 'Usage: node scripts/verify-release.mjs --repository-id <id> --tag v1.2.3 [--out record.json]\n'
     + '   or: node scripts/verify-release.mjs --pack-id <pack-id> --tag v1.2.3\n'
-    + 'Requires GITHUB_TOKEN and VT_API_KEY. Exit 0 verified, 2 invalid input/assets, 3 external, 1 internal.';
+    + 'VT_API_KEY is required for V1 releases. Exit 0 verified, 2 invalid input/assets, 3 external, 1 internal.';
 }
 
 async function main() {
@@ -42,7 +42,6 @@ async function main() {
   if (!token && !(syncAppId && syncAppKey)) {
     throw new RegistryError(codes.CONFIG, 'GITHUB_TOKEN or SYNC_APP_ID/SYNC_APP_PRIVATE_KEY is required');
   }
-  if (!vtKey) throw new RegistryError(codes.CONFIG, 'VT_API_KEY is not configured; scan verification cannot be skipped');
 
   const root = process.cwd();
   const sources = await loadSources(root);
@@ -52,6 +51,7 @@ async function main() {
   ));
   if (!source) throw new RegistryError(codes.SOURCE, 'No matching source record');
   if (!source.enabled) throw new RegistryError(codes.SOURCE, 'Source is disabled');
+  if (source.schema_version === 1 && !vtKey) throw new RegistryError(codes.CONFIG, 'VT_API_KEY is required for legacy V1 verification');
 
   const downloader = new HttpsDownloader();
   let github;
@@ -65,7 +65,7 @@ async function main() {
   } else {
     github = new GitHubClient({ token, downloader });
   }
-  const vt = new VirusTotalClient({ downloader, apiKey: vtKey });
+  const vt = source.schema_version === 1 ? new VirusTotalClient({ downloader, apiKey: vtKey }) : null;
   let releaseId = values['release-id'] ?? null;
   let verify = verifyRelease;
   if (source.schema_version === 2) {

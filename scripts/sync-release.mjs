@@ -21,7 +21,7 @@ const options = {
 function usage() {
   return 'Usage: node scripts/sync-release.mjs --repository-id <id> [--tag v1.2.3] [--dry-run]\n'
     + '   or: node scripts/sync-release.mjs --all [--dry-run]\n'
-    + 'Requires GITHUB_TOKEN and VT_API_KEY. Exit 0 completed (pending/quarantine is reported), 2 failure, 1 internal.';
+    + 'VT_API_KEY is used only for V1 releases. Exit 0 completed (pending/quarantine is reported), 2 failure, 1 internal.';
 }
 
 async function main() {
@@ -37,7 +37,6 @@ async function main() {
   const vtKey = process.env.VT_API_KEY;
   const syncAppId = process.env.SYNC_APP_ID;
   const syncAppKey = process.env.SYNC_APP_PRIVATE_KEY;
-  if (!vtKey) throw new RegistryError(codes.CONFIG, 'VT_API_KEY is not configured; scan verification cannot be skipped');
 
   const downloader = new HttpsDownloader();
   const publicGithub = new GitHubClient({ token: publicToken, downloader });
@@ -53,7 +52,7 @@ async function main() {
   } else {
     github = new GitHubClient({ token, downloader });
   }
-  const vt = new VirusTotalClient({ downloader, apiKey: vtKey });
+  const vt = vtKey ? new VirusTotalClient({ downloader, apiKey: vtKey }) : null;
   const summary = await syncReleaseSet({
     github,
     publicGithub,
@@ -74,7 +73,7 @@ async function main() {
   if (values.all) {
     if (summary.v1_failed) process.exitCode = 2;
     if (summary.discovery_error || summary.failed.length) process.stderr.write('Registry poll completed with candidate or discovery failures; see the JSON summary.\n');
-  } else if (summary.failed.length > 0) process.exitCode = 2;
+  } else if (summary.failed.length > 0 || summary.pending.some((item) => item.stage === 'configure-scan')) process.exitCode = 2;
 }
 
 main().catch((error) => {

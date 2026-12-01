@@ -143,6 +143,13 @@
             "properties": {
               "schema_version": {
                 "const": 1
+              },
+              "verification": {
+                "not": {
+                  "required": [
+                    "scan_status"
+                  ]
+                }
               }
             },
             "required": [
@@ -193,6 +200,52 @@
               "target",
               "game_version",
               "scan_subjects"
+            ],
+            "oneOf": [
+              {
+                "properties": {
+                  "verification": {
+                    "required": [
+                      "scan_status",
+                      "scan_checked_at"
+                    ],
+                    "properties": {
+                      "scan_status": {
+                        "const": "not_performed"
+                      },
+                      "scan_checked_at": {
+                        "type": "null"
+                      }
+                    }
+                  },
+                  "evidence": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "verification": {
+                    "not": {
+                      "required": [
+                        "scan_status"
+                      ]
+                    },
+                    "required": [
+                      "scan_checked_at"
+                    ],
+                    "properties": {
+                      "scan_checked_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  },
+                  "evidence": {
+                    "minItems": 1
+                  }
+                }
+              }
             ]
           }
         ]

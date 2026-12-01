@@ -126,13 +126,15 @@ async function main() {
       }
     } else if (online) {
       try {
-        if (!process.env.VT_API_KEY) throw new Error('VT_API_KEY is required for independent new-release verification; use trusted registry-verify job');
-        const downloader = new HttpsDownloader();
-        const vt = new VirusTotalClient({ downloader, apiKey: process.env.VT_API_KEY });
         const source = sources.find((item) => item.pack_id === record.pack_id);
+        const isV2 = source.schema_version === 2;
+        const vtKey = process.env.VT_API_KEY;
+        if (!isV2 && !vtKey) throw new Error('VT_API_KEY is required for independent V1 verification; use trusted registry-verify job');
+        const downloader = new HttpsDownloader();
+        const vt = isV2 ? null : new VirusTotalClient({ downloader, apiKey: vtKey });
         const requireV2Topic = !readAtBase(base, `sources/${source.pack_id}.json`);
         await verifySourceProof(github, source, { requireV2Topic });
-        const verify = source.schema_version === 2 ? verifyReleaseV2 : verifyRelease;
+        const verify = isV2 ? verifyReleaseV2 : verifyRelease;
         const verified = await verify({ github, downloader, vt, source, releaseId: record.release.id, requireV2Topic });
         const comparable = (value) => { const copy = structuredClone(value); delete copy.verification.verified_at; return canonicalJSON(copy); };
         if (comparable(verified) !== comparable(record)) throw new Error('record differs from independently verified Release');
