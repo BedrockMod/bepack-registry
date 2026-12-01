@@ -18,6 +18,7 @@
     "bridge-test": "node --test bridge/test/*.test.mjs"
   },
   "dependencies": {
+    "pngjs": "7.0.0",
     "spdx-expression-parse": "5.0.0"
   }
 }
