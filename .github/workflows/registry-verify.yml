@@ -1,9 +1,10 @@
 name: registry-verify
 
 on:
+  # 不加 paths 过滤：main 要求 verify-records 是必需检查，只改 lib/schemas 的维护 PR
+  # 若永不触发这项检查，就永远无法合入。没有记录变更时脚本很快通过。
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['sources/**', 'releases/**', 'withdrawals/**']
 
 permissions:
   contents: read
