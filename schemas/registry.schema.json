@@ -46,6 +46,37 @@
           },
           "state": { "enum": ["active", "inactive"] },
           "updated_at": { "type": "string", "format": "date-time" },
+          "game_version": {
+            "oneOf": [{ "type": "null" }, { "type": "string", "maxLength": 64 }]
+          },
+          "loader": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "version"],
+                "properties": {
+                  "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                  "version": { "type": "string", "minLength": 1, "maxLength": 64 }
+                }
+              }
+            ]
+          },
+          "package": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["size", "sha256"],
+                "properties": {
+                  "size": { "type": "integer", "minimum": 1, "maximum": 536870912 },
+                  "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                }
+              }
+            ]
+          },
           "detail": {
             "type": "object",
             "additionalProperties": false,
