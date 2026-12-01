@@ -1,0 +1,69 @@
+{
+  "schema_version": 2,
+  "package_schema_version": 2,
+  "pack_id": "github.repo-1478928622",
+  "manifest_id": "workshop.pack-a03b9f8f71d747bc919a76515222773c",
+  "version": "0.1.1",
+  "mode": "standard",
+  "name": "wa",
+  "description": "",
+  "author": {
+    "name": "magicgbs0z"
+  },
+  "license": "MIT",
+  "repository": {
+    "id": "1478928622",
+    "full_name": "magicobs0z/bepack-betterMCBE",
+    "owner_id": "146667696"
+  },
+  "release": {
+    "id": "464859333",
+    "tag": "v0.1.1-windows",
+    "commit": "5de1ba2440d3435b3c43f99dc1176930abc2c866",
+    "published_at": "2026-12-01T13:59:36Z",
+    "url": "https://github.com/magicobs0z/bepack-betterMCBE/releases/tag/v0.1.1-windows"
+  },
+  "package": {
+    "id": "817662866",
+    "name": "workshop.pack-a03b9f8f71d747bc919a76515222773c-0.1.1-windows.bepack",
+    "size": 16250269,
+    "sha256": "130e4d39a4c06a11819d5029028f384189fdd6a6028a15217a005360977def8e",
+    "url": "https://github.com/magicobs0z/bepack-betterMCBE/releases/download/v0.1.1-windows/workshop.pack-a03b9f8f71d747bc919a76515222773c-0.1.1-windows.bepack"
+  },
+  "target": "windows",
+  "game_version": "1.26.51.01",
+  "loader": {
+    "id": "levilamina",
+    "version": "26.51.9"
+  },
+  "scan_subjects": [
+    {
+      "size": 16250269,
+      "sha256": "130e4d39a4c06a11819d5029028f384189fdd6a6028a15217a005360977def8e",
+      "subject": "package"
+    },
+    {
+      "size": 1487360,
+      "sha256": "efacc302a69910f7b8c562adf1f596c51069feec3c3c4800af5e2e004a82e57a",
+      "subject": "payload/FastMiner/FastMiner.dll"
+    },
+    {
+      "size": 13627392,
+      "sha256": "8deedfd43a1973a818b048ebb5e9d32171e7782a42487e89dab2ee5f8eb211a8",
+      "subject": "payload/FastMiner/FastMiner.pdb"
+    },
+    {
+      "size": 111,
+      "sha256": "c28dede7ff547065be3a51ccc193a5a65fc97d53ec1116969993f4aed6df3631",
+      "subject": "payload/FastMiner/manifest.json"
+    }
+  ],
+  "evidence": [],
+  "verification": {
+    "tool_version": "bepack-registry-verifier/0.1.0",
+    "verified_at": "2026-12-01T14:00:50.357Z",
+    "policy": "bepack-official-v2-windows",
+    "scan_status": "not_performed",
+    "scan_checked_at": null
+  }
+}
