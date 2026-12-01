@@ -80,6 +80,18 @@ test('first immutable V2 Windows release registers by GitHub repository ID and p
   assert.equal((await run()).unchanged.length, 1);
 });
 
+test('V2 accepts a valid root icon and rejects malformed PNGs', async (t) => {
+  const { PNG } = await import('pngjs');
+  const image = new PNG({ width: 1, height: 1 });
+  const icon = PNG.sync.write(image);
+  const valid = await fixture(t, { files: [{ name: 'pack_icon.png', data: icon }] });
+  assert.deepEqual((await valid.run()).failed, []);
+  const broken = await fixture(t, { files: [{ name: 'pack_icon.png', data: icon.subarray(0, -1) }] });
+  const result = await broken.run();
+  assert.equal(result.new_versions.length, 0);
+  assert.equal(result.failed.length, 1);
+});
+
 test('a configured V1 source does not block no-key V2 discovery', async (t) => {
   const { root, run, github } = await fixture(t);
   const { source } = makeReleaseFixture();
