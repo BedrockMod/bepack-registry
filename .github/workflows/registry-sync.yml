@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       repository_id:
-        description: 'Registered numeric repository id (empty for all sources)'
+        description: 'Numeric repository ID (empty to poll known sources and discover V2)'
         required: false
         type: string
       tag:
@@ -56,6 +56,8 @@ jobs:
       - name: Re-fetch and verify releases
         env:
           GITHUB_TOKEN: ${{ steps.bot.outputs.token }}
+          PUBLIC_GITHUB_TOKEN: ${{ github.token }}
+          TRIGGER: ${{ github.event_name }}
           SYNC_APP_ID: ${{ secrets.SYNC_APP_ID }}
           SYNC_APP_PRIVATE_KEY: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
@@ -64,8 +66,15 @@ jobs:
           RELEASE_ID: ${{ github.event.client_payload.release_id }}
         run: |
           set -euo pipefail
+          if [ "${TRIGGER}" = repository_dispatch ] && [ -z "${REPOSITORY_ID}" ]; then
+            echo "Release dispatch requires a numeric repository ID" >&2
+            exit 2
+          fi
           if [ -n "${REPOSITORY_ID}" ]; then
             args=(--repository-id "${REPOSITORY_ID}")
+            if [ "${TRIGGER}" = repository_dispatch ]; then
+              args+=(--v1-only)
+            fi
             if [ -n "${TAG}" ]; then
               args+=(--tag "${TAG}")
             fi

@@ -8,7 +8,6 @@ import { canonicalJSON } from '../lib/strict-json.mjs';
 import { parseArgs } from 'node:util';
 import path from 'node:path';
 import { GitHubClient } from '../lib/github.mjs';
-import { GitHubAppRouter } from '../lib/github-router.mjs';
 import { HttpsDownloader } from '../lib/download.mjs';
 import { RegistryError, codes } from '../lib/errors.mjs';
 import { buildCatalog } from '../lib/catalog.mjs';
@@ -88,36 +87,15 @@ async function main() {
   }
 
   const token = process.env.GITHUB_TOKEN ?? '';
-  const syncAppId = process.env.SYNC_APP_ID;
-  const syncAppKey = process.env.SYNC_APP_PRIVATE_KEY;
   const online = !values.offline;
-  let github = null;
-  let v2Github = null;
-  if (online) {
-    if (syncAppId && syncAppKey) {
-      v2Github = new GitHubAppRouter({
-        appId: syncAppId,
-        privateKey: syncAppKey.replace(/\\n/gu, '\n'),
-        downloader: new HttpsDownloader(),
-        repositoryNames: sources.map((source) => [source.repository.id, source.repository.full_name]),
-      });
-    }
-    if (token) {
-      github = new GitHubClient({ token, downloader: new HttpsDownloader() });
-    } else {
-      // Fork pull requests do not receive secrets. Public proof repositories can
-      // still be read anonymously; rate limits apply and online checks may be
-      // retried by a maintainer when exhausted.
-      github = new GitHubClient({ token: null, downloader: new HttpsDownloader() });
-    }
-  }
+  const github = online ? new GitHubClient({ token, downloader: new HttpsDownloader() }) : null;
   if (online) {
     const changedSources = new Set(rows.filter((row) => row.file.startsWith('sources/') && row.status !== 'D').map((row) => row.file));
     for (const sourceFile of changedSources) {
       const source = sources.find((item) => `sources/${item.pack_id}.json` === sourceFile);
       if (!source) continue;
       try {
-        await verifySourceProof(source.schema_version === 2 ? v2Github : github, source);
+        await verifySourceProof(github, source, { requireV2Topic: !readAtBase(base, sourceFile) });
       } catch (error) {
         issues.push(`${sourceFile}: source proof failed: ${error.message}`);
       }
@@ -129,7 +107,8 @@ async function main() {
     if (before) {
       const old = JSON.parse(before);
       if (old.schema_version !== source.schema_version) issues.push('Source schema migration requires a dedicated toolchain change');
-      if (source.schema_version === 2 && old.repository.owner_id !== source.repository.owner_id) issues.push('V2 owner binding is immutable');
+      if (source.schema_version === 2 && (old.repository.owner_id !== source.repository.owner_id
+        || old.repository.full_name !== source.repository.full_name)) issues.push('V2 source owner and original repository name are immutable');
       if (old.repository.id !== source.repository.id) issues.push(`sources/${source.pack_id}.json: numeric repository identity is immutable`);
     } else if (source.schema_version === 1 && /^github\.repo-[1-9][0-9]*$/u.test(source.pack_id)) {
       issues.push('The github.repo-N catalog namespace is reserved for verified V2 sources');
@@ -151,10 +130,10 @@ async function main() {
         const downloader = new HttpsDownloader();
         const vt = new VirusTotalClient({ downloader, apiKey: process.env.VT_API_KEY });
         const source = sources.find((item) => item.pack_id === record.pack_id);
-        const sourceGithub = source.schema_version === 2 ? v2Github : github;
-        await verifySourceProof(sourceGithub, source);
+        const requireV2Topic = !readAtBase(base, `sources/${source.pack_id}.json`);
+        await verifySourceProof(github, source, { requireV2Topic });
         const verify = source.schema_version === 2 ? verifyReleaseV2 : verifyRelease;
-        const verified = await verify({ github: sourceGithub, downloader, vt, source, releaseId: record.release.id });
+        const verified = await verify({ github, downloader, vt, source, releaseId: record.release.id, requireV2Topic });
         const comparable = (value) => { const copy = structuredClone(value); delete copy.verification.verified_at; return canonicalJSON(copy); };
         if (comparable(verified) !== comparable(record)) throw new Error('record differs from independently verified Release');
       } catch (error) { issues.push(`releases/${record.pack_id}/${record.version}.json: independent verification failed: ${error.message}`); }

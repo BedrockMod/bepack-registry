@@ -55,7 +55,7 @@ async function main() {
 
   const downloader = new HttpsDownloader();
   let github;
-  if (syncAppId && syncAppKey) {
+  if (source.schema_version === 1 && syncAppId && syncAppKey) {
     github = new GitHubAppRouter({
       appId: syncAppId,
       privateKey: syncAppKey.replace(/\\n/gu, '\n'),
@@ -70,9 +70,9 @@ async function main() {
   let verify = verifyRelease;
   if (source.schema_version === 2) {
     verify = verifyReleaseV2;
-    await verifySourceProof(github, source);
+    const { repository } = await verifySourceProof(github, source);
     if (releaseId === null) {
-      const releases = await github.listReleases(source.repository.full_name);
+      const releases = await github.listReleases(repository.full_name);
       const matches = releases.filter((release) => release.tag_name === values.tag && release.draft === false);
       if (matches.length !== 1) throw new RegistryError(codes.RELEASE, 'Expected one public Release for the V2 tag');
       releaseId = String(matches[0].id);

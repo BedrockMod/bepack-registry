@@ -13,6 +13,7 @@ const options = {
   tag: { type: 'string' },
   'release-id': { type: 'string' },
   all: { type: 'boolean', default: false },
+  'v1-only': { type: 'boolean', default: false },
   'dry-run': { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
 };
@@ -32,12 +33,14 @@ async function main() {
   if (!values.all && !values['repository-id']) throw new RegistryError(codes.ARGUMENT, '--repository-id or --all is required');
   if ((values.tag || values['release-id']) && !values['repository-id']) throw new RegistryError(codes.ARGUMENT, '--tag requires --repository-id');
   const token = process.env.GITHUB_TOKEN;
+  const publicToken = process.env.PUBLIC_GITHUB_TOKEN ?? token;
   const vtKey = process.env.VT_API_KEY;
   const syncAppId = process.env.SYNC_APP_ID;
   const syncAppKey = process.env.SYNC_APP_PRIVATE_KEY;
   if (!vtKey) throw new RegistryError(codes.CONFIG, 'VT_API_KEY is not configured; scan verification cannot be skipped');
 
   const downloader = new HttpsDownloader();
+  const publicGithub = new GitHubClient({ token: publicToken, downloader });
   let github;
   if (syncAppId && syncAppKey) {
     const sources = await loadSources(process.cwd());
@@ -47,14 +50,15 @@ async function main() {
       downloader,
       repositoryNames: sources.map((source) => [source.repository.id, source.repository.full_name]),
     });
-  } else if (token) {
-    github = new GitHubClient({ token, downloader });
   } else {
-    throw new RegistryError(codes.CONFIG, 'SYNC_APP_ID/SYNC_APP_PRIVATE_KEY or GITHUB_TOKEN is required');
+    github = new GitHubClient({ token, downloader });
   }
   const vt = new VirusTotalClient({ downloader, apiKey: vtKey });
   const summary = await syncReleaseSet({
     github,
+    publicGithub,
+    discoverV2: values.all,
+    v1Only: values['v1-only'],
     downloader,
     vt,
     root: process.cwd(),
@@ -66,7 +70,11 @@ async function main() {
     logger: (line) => process.stderr.write(`${line}\n`),
   });
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
-  if (summary.failed.length > 0) process.exitCode = 2;
+  // A bad public candidate must not block unrelated verified additions.
+  if (values.all) {
+    if (summary.v1_failed) process.exitCode = 2;
+    if (summary.discovery_error || summary.failed.length) process.stderr.write('Registry poll completed with candidate or discovery failures; see the JSON summary.\n');
+  } else if (summary.failed.length > 0) process.exitCode = 2;
 }
 
 main().catch((error) => {

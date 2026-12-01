@@ -36,7 +36,5 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SYNC_APP_ID: ${{ secrets.SYNC_APP_ID }}
-          SYNC_APP_PRIVATE_KEY: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
         run: node scripts/check-candidate.mjs --base "${BASE_SHA}" --head "${HEAD_SHA}"

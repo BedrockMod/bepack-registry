@@ -6,11 +6,14 @@ import path from 'node:path';
 import { writeStoreZip, sha256 } from './helpers/zip.mjs';
 import { buildCatalog } from '../lib/catalog.mjs';
 import { syncReleaseSet } from '../lib/sync.mjs';
-import { scanAnalysisIds, windowsTagVersion } from '../lib/release-v2.mjs';
+import { scanAnalysisIds, VT_UPLOAD_CONSENT, windowsTagVersion } from '../lib/release-v2.mjs';
 import { GitHubClient } from '../lib/github.mjs';
+import { VirusTotalClient } from '../lib/virustotal.mjs';
+import { RegistryError, codes } from '../lib/errors.mjs';
+import { makeVtPayload } from './helpers/fixtures.mjs';
 
 const now = new Date('2026-12-01T00:00:00.000Z');
-const repository = { id: 1122, owner: { id: 2345 }, full_name: 'owner/example', private: false, archived: false, disabled: false };
+const repository = { id: 1122, owner: { id: 2345 }, full_name: 'owner/example', private: false, archived: false, disabled: false, topics: ['bepack-v2'] };
 const tag = 'v1.2.3-windows';
 const git = 'https://github.com/' + repository.full_name;
 const name = 'community.pack-1.2.3-windows.bepack';
@@ -32,11 +35,16 @@ async function fixture(t, options = {}) {
   const downloads = new Map([[downloadURL, bytes], ...(options.downloads ?? [])]);
   const requests = [];
   const github = {
-    async discoverInstalledRepository(id) { assert.equal(id, '1122'); return repository; },
-    async getRepository(id) { assert.equal(id, '1122'); return repository; },
+    async searchV2Repositories() { return ['1122', '1122']; },
+    async getRepository(id) { assert.equal(id, '1122'); return { ...repository }; },
     async listReleases() { return [release]; },
     async getRelease(_, id) { assert.equal(id, '456'); return { ...release }; },
     async getTagCommit() { return 'a'.repeat(40); },
+    async getFile(_, file, commit) {
+      assert.equal(file, '.github/bepack-registry-vt-consent');
+      assert.equal(commit, 'a'.repeat(40));
+      return Buffer.from('bepack-registry-vt-upload-consent-v1\n');
+    },
     async listReleaseAssets() { return [{ ...asset }]; },
   };
   const downloader = { async downloadToFile(url, file, { maxBytes }) {
@@ -53,7 +61,7 @@ async function fixture(t, options = {}) {
     return { sha256: hash, size: scanned.length, analysis_id: analysisId, malicious: 0, suspicious: 0,
       engines: { clean: 3 }, analyzed_at: now.toISOString() };
   } };
-  const run = (overrides = {}) => syncReleaseSet({ github, downloader, vt, root, now, repositoryId: '1122', tag, releaseId: '456', ...overrides });
+  const run = (overrides = {}) => syncReleaseSet({ github, downloader, vt, root, now, discoverV2: true, ...overrides });
   return { root, run, github, vt, release, asset, requests, digest };
 }
 
@@ -73,11 +81,18 @@ test('first immutable V2 Windows release registers by GitHub repository ID and p
   assert.equal((await run()).unchanged.length, 1);
 });
 
-test('first V2 source needs the Notifier lookup and verified Release in the same update', async (t) => {
-  const { root, run, github } = await fixture(t);
-  const { discoverInstalledRepository: _, ...unauthenticated } = github;
-  await assert.rejects(run({ github: unauthenticated }), /eligible V2 discovery/);
-  assert.equal((await run({ releaseId: '999' })).failed[0].stage, 'discover');
+test('first V2 source needs a live public topic and valid release, and dispatch is V1-only', async (t) => {
+  const { root, run, github, release } = await fixture(t);
+  assert.equal((await run({ repositoryId: '1122', tag, releaseId: '456', v1Only: true })).repositories, 0);
+  github.getRepository = async () => ({ ...repository, topics: [] });
+  assert.equal((await run()).repositories, 0);
+  github.getRepository = async () => ({ ...repository, private: true });
+  assert.equal((await run()).failed[0].stage, 'discover');
+  github.getRepository = async () => repository;
+  release.draft = true;
+  assert.equal((await run()).new_versions.length, 0);
+  release.draft = false;
+  assert.equal((await run({ repositoryId: '1122', tag, releaseId: '999' })).failed[0].stage, 'discover');
   await assert.rejects(readFile(path.join(root, 'sources/github.repo-1122.json')), { code: 'ENOENT' });
 });
 
@@ -149,4 +164,147 @@ test('V2 automatic merge requires the two strict branch checks', async () => {
   await assert.rejects(client.verifyRegistryMergeRules('owner/repo', 'main'), /verify-records/);
   client.paginate = async () => [rule(true, 'check', 'verify-records')];
   await client.verifyRegistryMergeRules('owner/repo', 'main');
+});
+
+
+test('known V2 repositories poll by numeric ID even if search fails or a repository is renamed', async (t) => {
+  const { root, run, github, release, asset } = await fixture(t);
+  assert.equal((await run()).new_versions.length, 1);
+  github.searchV2Repositories = async () => { throw new Error('incomplete search'); };
+  github.getRepository = async (id) => { assert.equal(id, '1122'); return { ...repository, topics: [] }; };
+  const partial = await run();
+  assert.match(partial.discovery_error.message, /incomplete search/);
+  assert.equal(partial.unchanged.length, 1);
+  assert.equal(partial.unavailable.length, 0);
+  const renamed = 'owner/renamed';
+  github.getRepository = async (id) => { assert.equal(id, '1122'); return { ...repository, full_name: renamed, topics: [] }; };
+  const oldDownload = asset.browser_download_url;
+  release.html_url = release.html_url.replace(repository.full_name, renamed);
+  asset.browser_download_url = oldDownload.replace(repository.full_name, renamed);
+  github.listReleases = async (requested) => { assert.equal(requested, renamed); return [release]; };
+  const payload = writeStoreZip([{ name: 'bepack.json', data: JSON.stringify(manifest) }]);
+  const result = await run({ downloader: { async downloadToFile(url, file) {
+    assert.equal(url, asset.browser_download_url);
+    await writeFile(file, payload);
+    return { sha256: sha256(payload), size: payload.length };
+  } } });
+  assert.deepEqual(result.failed, []);
+  assert.equal(result.unchanged.length, 1);
+  assert.equal((await buildCatalog({ root })).registry.packs.length, 1);
+});
+
+test('central verification ignores author scan claims and allows uploads only with one exact consent marker', async (t) => {
+  const data = Buffer.from('MZ fixture');
+  const override = { path: 'overrides/addons/a.dat', target: 'addons/a.dat', sha256: sha256(data) };
+  const { release, run, vt, github } = await fixture(t, { manifest: { overrides: [override] }, files: [{ name: override.path, data }] });
+  const seen = new Map();
+  vt.getCentralFileReport = async (hash, size, { file }) => {
+    seen.set(hash, file !== null);
+    if (file) {
+      const bytes = await readFile(await file());
+      assert.equal(bytes.length, size);
+      assert.equal(sha256(bytes), hash);
+    }
+    return { sha256: hash, size, analysis_id: 'file-report:' + hash, malicious: 0, suspicious: 0,
+      engines: { clean: 1 }, analyzed_at: now.toISOString() };
+  };
+  for (const body of [null, 'inline ' + VT_UPLOAD_CONSENT, VT_UPLOAD_CONSENT + '\n' + VT_UPLOAD_CONSENT]) {
+    release.body = body;
+    await run();
+    assert.deepEqual([...seen.values()], [false, false]);
+  }
+  release.body = 'Author notes\r\n' + VT_UPLOAD_CONSENT;
+  assert.equal((await run({ dryRun: true })).unchanged.length, 1);
+  assert.deepEqual([...seen.values()], [false, false]);
+  assert.equal((await run()).unchanged.length, 1);
+  assert.deepEqual([...seen.values()], [true, true]);
+  github.getFile = async () => Buffer.from('invalid consent');
+  assert.equal((await run()).unchanged.length, 1);
+  assert.deepEqual([...seen.values()], [false, false]);
+});
+
+test('GitHub topic search paginates IDs and rejects incomplete responses', async () => {
+  const client = new GitHubClient();
+  const calls = [];
+  client.request = async (route) => {
+    const parsed = new URL('https://api.github.com' + route);
+    assert.equal(parsed.searchParams.get('q'), 'topic:bepack-v2 is:public');
+    const page = parsed.searchParams.get('page');
+    calls.push(page);
+    return { headers: page === '1' ? { link: '<https://other.invalid/>; rel="next"' } : {},
+      bytes: Buffer.from(JSON.stringify({ incomplete_results: false, total_count: 2, items: [{ id: Number(page) }] })) };
+  };
+  assert.deepEqual(await client.searchV2Repositories(), ['1', '2']);
+  assert.deepEqual(calls, ['1', '2']);
+  client.request = async () => ({ headers: {}, bytes: Buffer.from('{"incomplete_results":true,"total_count":1,"items":[]}') });
+  await assert.rejects(client.searchV2Repositories(), /incomplete/);
+});
+
+
+test('VirusTotal uploads exact consented bytes once and waits for a verified file report', async (t) => {
+  const { root } = await fixture(t);
+  const file = path.join(root, 'sample');
+  const bytes = Buffer.from('public fixture bytes');
+  const hash = sha256(bytes);
+  await writeFile(file, bytes);
+  let response = null;
+  let uploads = 0;
+  const vt = new VirusTotalClient({ apiKey: 'fixture-key', clock: () => now, downloader: { async fetchBytes(url, options) {
+    assert.equal(options.headers['x-apikey'], 'fixture-key');
+    if (url.endsWith('/files/' + hash)) {
+      if (!response) throw new RegistryError(codes.DOWNLOAD, 'not found', { details: { status: 404 } });
+      return { bytes: Buffer.from(JSON.stringify(response)) };
+    }
+    assert.equal(url, 'https://www.virustotal.com/api/v3/files');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.maxRedirects, 0);
+    const chunks = [];
+    for await (const chunk of options.body) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    assert.equal(body.length, Number(options.headers['content-length']));
+    const boundary = options.headers['content-type'].split('boundary=')[1];
+    const start = body.indexOf('\r\n\r\n') + 4;
+    assert.deepEqual(body.subarray(start, body.length - Buffer.byteLength('\r\n--' + boundary + '--\r\n')), bytes);
+    uploads++;
+    return { bytes: Buffer.from('{"data":{"type":"analysis","id":"test_1"}}') };
+  } } });
+  const pending = { code: codes.SCAN_PENDING };
+  await assert.rejects(vt.getCentralFileReport(hash, bytes.length), pending);
+  assert.equal(uploads, 0);
+  await assert.rejects(vt.getCentralFileReport(hash, bytes.length, { file: () => file }), pending);
+  await assert.rejects(vt.getCentralFileReport(hash, bytes.length, { file: () => file }), pending);
+  assert.equal(uploads, 1);
+  response = makeVtPayload(hash, bytes.length, { now });
+  response.data.attributes.last_analysis_stats.suspicious = 1;
+  await assert.rejects(vt.getCentralFileReport(hash, bytes.length), { code: codes.SCAN_FAILED });
+  response = makeVtPayload(hash, bytes.length, { now });
+  const report = await vt.getCentralFileReport(hash, bytes.length);
+  assert.equal(report.analysis_id, 'file-report:' + hash);
+  assert.equal(report.size, bytes.length);
+  await assert.rejects(vt.getCentralFileReport(hash, bytes.length + 1), { code: codes.SCAN_FAILED });
+});
+
+test('known V2 repositories only withdraw on confirmed unavailability, not malformed listings', async (t) => {
+  const { github, run, root } = await fixture(t);
+  assert.equal((await run()).new_versions.length, 1);
+  github.listReleases = async () => [{ tag_name: tag }];
+  assert.equal((await run()).unavailable.length, 0);
+  github.getRepository = async () => ({ ...repository, private: true });
+  assert.equal((await run()).unavailable.length, 1);
+  const catalog = await buildCatalog({ root });
+  assert.equal(catalog.registry.packs[0].latest, null);
+});
+
+
+test('pending central scans never write an initial source or release', async (t) => {
+  const { root, release, run, vt } = await fixture(t);
+  release.body = VT_UPLOAD_CONSENT;
+  vt.getCentralFileReport = async () => { throw new RegistryError(codes.SCAN_PENDING, 'analysis incomplete'); };
+  const result = await run();
+  assert.equal(result.pending.length, 1);
+  assert.deepEqual(result.failed, []);
+  assert.deepEqual(result.new_versions, []);
+  for (const file of ['sources/github.repo-1122.json', 'releases/github.repo-1122/1.2.3.json']) {
+    await assert.rejects(readFile(path.join(root, file)), { code: 'ENOENT' });
+  }
 });

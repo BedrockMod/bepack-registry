@@ -10,13 +10,11 @@ BePack 来源登记、Release 独立复验与版本索引仓库。本仓库只�
 
 ## Windows V2 自动收录
 
-作者仓库须公开、安装只读 Notifier 并开启 GitHub 不可变 Release。Windows 标准包使用 `v<version>-windows`，只上传一个 `.bepack`。Release 正文附加一个机器块。同一 SHA-256 对应一项，覆盖整包、所有固定摘要的外链 ZIP、包内原生模组的普通文件和其他识别为可执行文件的条目。
+作者仓库须公开并开启 GitHub 不可变 Release。Windows 标准包使用 `v<version>-windows`，只上传一个 `.bepack`。发布 App 自动设置 `bepack-v2` Topic，作者不需要手动设置 Topic、安装 Notifier、配置 Webhook、提供扫描凭据或提交登记。
 
-```text
-<!-- bepack-scan-v2 {"schema_version":2,"entries":[{"sha256":"<lowercase SHA-256>","analysis_id":"<VirusTotal Analysis ID>"}]} -->
-```
+Registry 每 6 小时搜索公开 Topic，并以仓库数字 ID 重新获取仓库、公开 Release、Tag 和实际资产。Topic 仅用于发现；只有通过字节和扫描验证的版本才能登记。首个版本与来源记录在同一个 PR 中写入，目录键为 `github.repo-<repository_id>`。已登记仓库继续按数字 ID 查询，不依赖 Topic；同一所有者的仓库改名不会改变目录键，转移所有权需要官方复核。可用 `registry-sync` 输入仓库数字 ID 和可选的完整 Tag 重试。
 
-目录键为 `github.repo-<repository_id>`，清单 ID 保留在发布记录中。可信同步根据数字 ID 查询 GitHub、Notifier 安装和公开 Release。来源和首个独立复验通过的版本在同一个 PR 中登记。因首发 webhook 遗漏或工作流失败，可用 `registry-sync` 提供数字仓库 ID 与完整 Tag 重试。定时扫描覆盖已登记来源。
+扫描使用 Registry 管理的 VirusTotal 凭据，覆盖实际下载的整包、固定摘要的外链 ZIP，以及包内需单独扫描的文件。Registry 只在不可变 Release 正文包含唯一独立行 `<!-- bepack-registry-vt-upload-consent-v1 -->` ，且 Release Tag 指向的提交含模板定义的 `.github/bepack-registry-vt-consent` 同意文件时，才提交已验证的公开字节；工坊须在发布前取得作者明确授权，确保上传这些文件的权利。没有该授权时只查询现有的可信摘要报告；旧格式的分析 ID 仍采用只读独立验证。不完整、超限、过期而未刷新、有恶意/可疑结果或未完成的扫描不会收录。搜索若返回不完整结果或超过 GitHub 单查询 1,000 项上限，只停止本轮新来源发现，已知仓库仍继续轮询；可用数字 ID 重试。中央上传受文件大小及每轮配额限制。Registry API 配额、生产账户权限与 GitHub Actions 端到端仍需要实测。
 
 生产仓库需开启 squash 和 GitHub auto-merge。默认分支需通过启用的 GitHub ruleset 将 `registry-check` 的 `check` 和 `registry-verify` 的 `verify-records` 两项 Actions job 设为严格必需检查。同步通过 GitHub 分支规则 API 复核该设置。Registry Writer App 的安装身份须有启用 auto-merge 的权限，且不得绕过分支保护。同步仅自动合并新增的 V2 来源与版本记录。
 
@@ -46,7 +44,7 @@ node scripts/check-pr.mjs --offline --base origin/main
 ## 信任边界
 
 1. 作者仓库、Release 资产和扫描报告都不可信；`registry-sync` 重新读取仓库、Tag、Release、资产 ID 和实际字节，并自己计算 SHA-256。
-2. VirusTotal 具体 Analysis 必须为 `completed`，并独立查询 `/analyses/{id}/item` 绑定文件 SHA；文件和分析均零恶意/可疑且有有效引擎结果，作者报告不能替代独立查询。
+2. V1 与旧 V2 的具体 VirusTotal Analysis 必须为 `completed`，并独立查询 `/analyses/{id}/item` 绑定文件 SHA；新 V2 独立检查按实际 SHA-256 查询的文件报告的扫描时间及引擎结果。所有扫描均要求零恶意/可疑且有有效引擎结果。
 3. 同包同版本出现资产 ID、Tag commit、大小或摘要变化时进入隔离，不重绑新摘要；删除 Release 只标记 unavailable。
 4. 普通新增版本可由 Bot 生成 PR，但合并前必须通过 `registry-check` 和运行可信 base 代码的 `registry-verify`；来源转移、工具升级、策略变更和解除隔离始终人工审核。
 5. `catalog` 只包含 `registry.json` 和内容寻址的 `packs/<sha256>.json`，不包含包体或可执行组件。
