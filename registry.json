@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "registry_id": "bepack-registry",
-  "generated_at": "2026-12-01T14:02:02.919Z",
-  "revision": "c7f11249-b3b7-4b1e-902f-c0138a2f8f5c",
+  "generated_at": "2026-12-01T15:36:56.072Z",
+  "revision": "3cff9924-fa56-4b61-89db-71680cb24442",
   "packs": [
     {
       "id": "github.repo-1478928622",
@@ -17,6 +17,15 @@
       "latest_prerelease": null,
       "state": "active",
       "updated_at": "2026-12-01T14:00:50.357Z",
+      "game_version": "1.26.51.01",
+      "loader": {
+        "id": "levilamina",
+        "version": "26.51.9"
+      },
+      "package": {
+        "size": 16250269,
+        "sha256": "130e4d39a4c06a11819d5029028f384189fdd6a6028a15217a005360977def8e"
+      },
       "detail": {
         "path": "packs/fe008a59d389b0f923c69e479332924761af699d2cc8ce3d68f3e279bbdccaea.json",
         "size": 2729,
