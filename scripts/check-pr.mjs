@@ -164,6 +164,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  process.stderr.write(`${JSON.stringify({ ok: false, error: { code: error.code ?? 'INTERNAL', message: error.message } }, null, 2)}\n`);
+  process.stderr.write(`${JSON.stringify({ ok: false, error: { code: error.code ?? 'INTERNAL', message: error.message, ...(error.details ? { details: error.details } : {}) } }, null, 2)}\n`);
   process.exitCode = error.exitCode ?? 1;
 });
