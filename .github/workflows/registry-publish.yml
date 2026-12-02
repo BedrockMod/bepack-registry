@@ -56,7 +56,10 @@ jobs:
           node scripts/build-registry.mjs --out "${catalog_dir}"
           git -C "${catalog_dir}" config user.name 'bepack-registry-bot[bot]'
           git -C "${catalog_dir}" config user.email 'bepack-registry-bot[bot]@users.noreply.github.com'
-          git -C "${catalog_dir}" add -- registry.json packs icons
+          git -C "${catalog_dir}" add -- registry.json packs
+          if [ -d "${catalog_dir}/icons" ] || [ -n "$(git -C "${catalog_dir}" ls-files -- icons)" ]; then
+            git -C "${catalog_dir}" add -A -- icons
+          fi
           if git -C "${catalog_dir}" diff --cached --quiet; then
             echo 'Catalog is unchanged'
             exit 0
