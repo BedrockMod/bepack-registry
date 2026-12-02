@@ -1,0 +1,234 @@
+{
+  "schema_version": 2,
+  "package_schema_version": 2,
+  "pack_id": "github.repo-1478928622",
+  "manifest_id": "workshop.pack-a03b9f8f71d747bc919a76515222773c",
+  "version": "0.1.13",
+  "mode": "standard",
+  "name": "wa",
+  "description": "",
+  "author": {
+    "name": "magicgbs0z"
+  },
+  "license": "MIT",
+  "repository": {
+    "id": "1478928622",
+    "full_name": "magicobs0z/bepack-betterMCBE",
+    "owner_id": "146667696"
+  },
+  "release": {
+    "id": "465758533",
+    "tag": "v0.1.13-windows",
+    "commit": "01a09791c2144b7c2f93c14a9f51018f45658aea",
+    "published_at": "2026-12-02T03:06:38Z",
+    "url": "https://github.com/magicobs0z/bepack-betterMCBE/releases/tag/v0.1.13-windows"
+  },
+  "package": {
+    "id": "820371742",
+    "name": "workshop.pack-a03b9f8f71d747bc919a76515222773c-0.1.13-windows.bepack",
+    "size": 26225444,
+    "sha256": "f88bcb89abdd536949c57aabb88cd47ebd8366aa98ab8f950a6967e96c7d330e",
+    "url": "https://github.com/magicobs0z/bepack-betterMCBE/releases/download/v0.1.13-windows/workshop.pack-a03b9f8f71d747bc919a76515222773c-0.1.13-windows.bepack"
+  },
+  "target": "windows",
+  "game_version": "1.26.51.01",
+  "loader": {
+    "id": "levilamina",
+    "version": "26.51.9"
+  },
+  "icon": {
+    "sha256": "0b31945c955f9b46eae3790d98325e98b03c87cfb272c945327265f979188200",
+    "size": 8354,
+    "data": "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"
+  },
+  "scan_subjects": [
+    {
+      "size": 26225444,
+      "sha256": "f88bcb89abdd536949c57aabb88cd47ebd8366aa98ab8f950a6967e96c7d330e",
+      "subject": "package"
+    },
+    {
+      "size": 4834667,
+      "sha256": "b6b7cdbcd6d1841c7d3195b07290a7927c72691ae48f629dbb07ae30b3df23ef",
+      "subject": "resource/5"
+    },
+    {
+      "size": 2548845,
+      "sha256": "39c28365ebb8e78e273921d62699c6d729a913912093a52bb29669d05944e583",
+      "subject": "resource/6"
+    },
+    {
+      "size": 2038230,
+      "sha256": "c918a5f11fbafd5262a01411bad2098534f882148fb91d4740a0a5dbebe3fdce",
+      "subject": "resource/8"
+    },
+    {
+      "size": 5881440,
+      "sha256": "7bce6fa941e72066fb23d58a751b5afa37b95728a64ef5f2e94d60e6862753fa",
+      "subject": "resource/9"
+    },
+    {
+      "size": 520214,
+      "sha256": "3fb3e7694c55a30436b9878109271b4e90abce291bd84589cf5c96bbc3d3373b",
+      "subject": "resource/10"
+    },
+    {
+      "size": 35823,
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809",
+      "subject": "payload/Lamium/COPYING"
+    },
+    {
+      "size": 7817,
+      "sha256": "7d3a95e5e06978064ed3f8e2b7c8f845e7fd8a405294727cc708f94cb83b8059",
+      "subject": "payload/Lamium/COPYING.LESSER"
+    },
+    {
+      "size": 6688256,
+      "sha256": "bf4dbaf2d56195436f017e9468e69fee360d0ea448efda7f8ebef14875897adf",
+      "subject": "payload/Lamium/Lamium.dll"
+    },
+    {
+      "size": 6263,
+      "sha256": "b74404a6c49ebea0ad4a30998e320b785eefe63e251c2e067aaccba133b5fb22",
+      "subject": "payload/Lamium/THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "size": 10746,
+      "sha256": "c08fafc970a1e15041484676d84dc4b777fa385bb32bc4687ecdd2b6a19abeb8",
+      "subject": "payload/Lamium/config/settings.json"
+    },
+    {
+      "size": 35823,
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809",
+      "subject": "payload/Lamium/licenses/LeviLamina-GPL-3.0.txt"
+    },
+    {
+      "size": 7817,
+      "sha256": "7d3a95e5e06978064ed3f8e2b7c8f845e7fd8a405294727cc708f94cb83b8059",
+      "subject": "payload/Lamium/licenses/LeviLamina-LGPL-3.0.txt"
+    },
+    {
+      "size": 1361,
+      "sha256": "beb8e42e9d6b4284e03304d05a81a0755200a965fc8d0a5e0aea1e84cf805d6e",
+      "subject": "payload/Lamium/licenses/boost-pfr.txt"
+    },
+    {
+      "size": 906,
+      "sha256": "fd2a4fa528cc337c6ed9751a4392e9fe5e84bc2ca4e611e29b50b698f1f2f77f",
+      "subject": "payload/Lamium/licenses/concurrentqueue-semaphore.txt"
+    },
+    {
+      "size": 3328,
+      "sha256": "a0f53fe6abd691d725dd9478cd906e9010c80f06c3de3f83f74576e574d5a3d4",
+      "subject": "payload/Lamium/licenses/concurrentqueue.txt"
+    },
+    {
+      "size": 921,
+      "sha256": "d76c94f1b62c3e3f6ab386019525e534a009ca64aa9af2a5186409efe6b5dd80",
+      "subject": "payload/Lamium/licenses/debug-assert.txt"
+    },
+    {
+      "size": 1118,
+      "sha256": "b2350d771fba8d3f9cbe481d2fa16644d9dae6521b733356e74add069fcdbd56",
+      "subject": "payload/Lamium/licenses/entt.txt"
+    },
+    {
+      "size": 1361,
+      "sha256": "beb8e42e9d6b4284e03304d05a81a0755200a965fc8d0a5e0aea1e84cf805d6e",
+      "subject": "payload/Lamium/licenses/expected-lite.txt"
+    },
+    {
+      "size": 1458,
+      "sha256": "25b5db04aa6070c12ac518b91cbd0a59725c050ecb091456e6ebc3d3eeb369cf",
+      "subject": "payload/Lamium/licenses/fmt.txt"
+    },
+    {
+      "size": 2919,
+      "sha256": "48a257765ea19d81252ee44cba0f0eda525c6b2dcbf483cc39015dd76a6f0a20",
+      "subject": "payload/Lamium/licenses/glm.txt"
+    },
+    {
+      "size": 1178,
+      "sha256": "722575c3842e8b69142eb06066cd8b9160061e2c3e154eb198980b0cdaf94200",
+      "subject": "payload/Lamium/licenses/gsl.txt"
+    },
+    {
+      "size": 1511,
+      "sha256": "2d0cc47b872bf81f665313243081d46807bfc3fca2ec91fa093068e271598247",
+      "subject": "payload/Lamium/licenses/leveldb.txt"
+    },
+    {
+      "size": 1101,
+      "sha256": "807abee0c36b11f5d64c5c2652129b84b41cc9f8f9b8d324e0e53290b2542956",
+      "subject": "payload/Lamium/licenses/magic-enum.txt"
+    },
+    {
+      "size": 464,
+      "sha256": "eeaedac30a7d17b46f42b0b0ec618457af07546c45225f121114eb5fa4d8f1f0",
+      "subject": "payload/Lamium/licenses/mingw-w64-DISCLAIMER.PD.txt"
+    },
+    {
+      "size": 1097,
+      "sha256": "b9715282b2f1db1359a919bb3a542dd4362fd9e38ae72d421367eb11abe62eec",
+      "subject": "payload/Lamium/licenses/nlohmann-json-MIT.txt"
+    },
+    {
+      "size": 11562,
+      "sha256": "e8de1a7393457e9c88768b78e6ba790622fbefb040ce48194c2cb0f1b6d4e9ff",
+      "subject": "payload/Lamium/licenses/parallel-hashmap.txt"
+    },
+    {
+      "size": 1112,
+      "sha256": "7f6e33a405094039eb7dccd30ed68c54e20bdd4f2b2a56e6ffb2aeac0ecbf3e6",
+      "subject": "payload/Lamium/licenses/pcg-cpp-MIT.txt"
+    },
+    {
+      "size": 5209,
+      "sha256": "55972017b8f8bffee8922b5be4ba582ac401a3b70b5e62a4b8fbea56342b0500",
+      "subject": "payload/Lamium/licenses/rapidjson.txt"
+    },
+    {
+      "size": 2699,
+      "sha256": "64b6704c3efd362586054ac04d537d2d3cf944247f378a4c78885e744e927f1d",
+      "subject": "payload/Lamium/licenses/snappy.txt"
+    },
+    {
+      "size": 2547,
+      "sha256": "11dd149dbc50748419a22fcec275b5bcfb4c2d86d9fba8802e5c4ffd40c94609",
+      "subject": "payload/Lamium/licenses/stb.txt"
+    },
+    {
+      "size": 850,
+      "sha256": "e20ad01a5f794d18fb8415b52c44faeb4ae040b3b72fa4bbd6adee6947d997a0",
+      "subject": "payload/Lamium/licenses/symbolprovider.txt"
+    },
+    {
+      "size": 1099,
+      "sha256": "14d244f7e4ec4c282bb47bbcfcb2335763889ce33a49ee1c851dfd52ef95ba31",
+      "subject": "payload/Lamium/licenses/type-safe.txt"
+    },
+    {
+      "size": 1579,
+      "sha256": "d3baadc2e1dd7a7e0b483633e6b39743c16a16f28d696baff507fcd451f3d4ad",
+      "subject": "payload/Lamium/licenses/zstd-BSD-3-Clause.txt"
+    },
+    {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "subject": "payload/Lamium/logs/lamium.log"
+    },
+    {
+      "size": 131,
+      "sha256": "58db869153969e8a3f5f9b75662907f276765aa2245b83bf7f610487418a1f72",
+      "subject": "payload/Lamium/manifest.json"
+    }
+  ],
+  "evidence": [],
+  "verification": {
+    "tool_version": "bepack-registry-verifier/0.1.0",
+    "verified_at": "2026-12-02T03:17:27.848Z",
+    "policy": "bepack-official-v2-windows",
+    "scan_status": "not_performed",
+    "scan_checked_at": null
+  }
+}
